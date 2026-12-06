@@ -20,7 +20,7 @@ jobs:
       - name: Fix google-services and keystore
         run: |
           cat > /tmp/fix.py << 'PYEOF'
-          import pathlib, json, re, subprocess, os
+          import pathlib, json, re, subprocess, os, shutil
           p1 = pathlib.Path('app/build.gradle.kts')
           p2 = pathlib.Path('app/build.gradle')
           gradle_path = p1 if p1.exists() else p2
@@ -53,15 +53,15 @@ jobs:
               subprocess.run(['keytool', '-genkeypair', '-noprompt', '-keystore', str(pp), '-storepass', store_pass, '-alias', key_alias, '-keypass', key_pass, '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000', '-dname', 'CN=Android Debug,O=Android,C=US'], check=False)
           home_ks = pathlib.Path.home() / '.android' / 'debug.keystore'
           home_ks.parent.mkdir(parents=True, exist_ok=True)
-          import shutil
           if pathlib.Path('app/debug.keystore').exists():
               shutil.copy('app/debug.keystore', str(home_ks))
-          for sp in list(pathlib.Path('app/src/main/res/values').glob('*.xml')):
+          sp = pathlib.Path('app/src/main/res/values/strings.xml')
+          if sp.exists():
               t2 = sp.read_text()
               if 'default_web_client_id' not in t2:
                   t2 = t2.replace('</resources>', '    <string name="default_web_client_id">dummy-web-client-id</string>\n</resources>')
                   sp.write_text(t2)
-                  print('patched', sp)
+                  print('patched strings.xml')
           PYEOF
           python3 /tmp/fix.py
           ls -lh app/*.keystore app/*.json || true
