@@ -25,7 +25,6 @@ jobs:
           p2 = pathlib.Path('app/build.gradle')
           gradle_path = p1 if p1.exists() else p2
           text = gradle_path.read_text()
-          print(text)
           pkg = 'com.example.app'
           m = re.search('applicationId', text)
           if m:
@@ -35,7 +34,6 @@ jobs:
                   pkg = q[0]
           data = {"project_info": {"project_number": "1234567890", "project_id": "dummy-project", "storage_bucket": "dummy-project.appspot.com"}, "client": [{"client_info": {"mobilesdk_app_id": "1:1234567890:android:abcdef", "android_client_info": {"package_name": pkg}}, "oauth_client": [], "api_key": [{"current_key": "AIzaDummyKey1234567890"}], "services": {"appinvite_service": {"other_platform_oauth_client": []}}}], "configuration_version": "1"}
           pathlib.Path('app/google-services.json').write_text(json.dumps(data))
-          print('google-services OK:', pkg)
           def get_val(name, default):
               mm = re.search(name + r'[^"\n]*"([^"]+)"', text)
               if mm:
@@ -47,19 +45,23 @@ jobs:
           store_pass = get_val('storePassword', 'android')
           key_pass = get_val('keyPassword', 'android')
           key_alias = get_val('keyAlias', 'androiddebugkey')
-          print('STORE:', store_pass, 'ALIAS:', key_alias)
           for ks in ['app/debug.keystore', 'app/app/debug.keystore', 'debug.keystore']:
               pp = pathlib.Path(ks)
               pp.parent.mkdir(parents=True, exist_ok=True)
               if pp.exists():
                   pp.unlink()
               subprocess.run(['keytool', '-genkeypair', '-noprompt', '-keystore', str(pp), '-storepass', store_pass, '-alias', key_alias, '-keypass', key_pass, '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000', '-dname', 'CN=Android Debug,O=Android,C=US'], check=False)
-              print(ks, 'exists:', pp.exists())
           home_ks = pathlib.Path.home() / '.android' / 'debug.keystore'
           home_ks.parent.mkdir(parents=True, exist_ok=True)
           import shutil
           if pathlib.Path('app/debug.keystore').exists():
               shutil.copy('app/debug.keystore', str(home_ks))
+          for sp in list(pathlib.Path('app/src/main/res/values').glob('*.xml')):
+              t2 = sp.read_text()
+              if 'default_web_client_id' not in t2:
+                  t2 = t2.replace('</resources>', '    <string name="default_web_client_id">dummy-web-client-id</string>\n</resources>')
+                  sp.write_text(t2)
+                  print('patched', sp)
           PYEOF
           python3 /tmp/fix.py
           ls -lh app/*.keystore app/*.json || true
