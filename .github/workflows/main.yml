@@ -22,7 +22,7 @@ jobs:
       - name: Create dummy google-services.json
         run: |
           if [ ! -f app/google-services.json ]; then
-            echo '{"project_info":{"project_id":"ago-app","project_number":"123456789","firebase_url":"https://ago-app.firebaseio.com","storage_bucket":"ago-app.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789:android:abc","android_client_info":{"package_name":"com.example.ago"}},"oauth_client":[],"api_key":[{"current_key":"dummy"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}]}' > app/google-services.json
+            echo '{"project_info":{"project_id":"ago-app","project_number":"123456789","firebase_url":"https://ago-app.firebaseio.com","storage_bucket":"ago-app.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789:android:abc","android_client_info":{"package_name":"com.ai.studio.ago"}},"oauth_client":[],"api_key":[{"current_key":"dummy"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}]}' > app/google-services.json
           fi
       - name: Build Debug APK
         run: ./gradlew assembleDebug
