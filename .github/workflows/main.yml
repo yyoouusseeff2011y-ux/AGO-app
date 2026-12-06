@@ -17,24 +17,15 @@ jobs:
           distribution: 'temurin'
       - name: Grant execute permission
         run: chmod +x gradlew
-      - name: Create debug keystore
+      - name: Fix signing and google-services
         run: |
-          mkdir -p app ~/.android
-          rm -f app/debug.keystore ~/.android/debug.keystore
-          keytool -genkeypair -noprompt -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          cp app/debug.keystore ~/.android/debug.keystore
-          ls -lh app/debug.keystore ~/.android/debug.keystore
-      - name: Create fake google-services.json
-        run: |
-          cat > /tmp/gen.py << 'PYEOF'
+          cat > /tmp/fix.py << 'PYEOF'
           import pathlib, json, re
+          # 1. google-services.json مزور
           p1 = pathlib.Path('app/build.gradle.kts')
           p2 = pathlib.Path('app/build.gradle')
-          text = ''
-          if p1.exists():
-              text = p1.read_text()
-          elif p2.exists():
-              text = p2.read_text()
+          gradle_path = p1 if p1.exists() else p2
+          text = gradle_path.read_text()
           pkg = 'com.example.app'
           m = re.search('applicationId', text)
           if m:
@@ -45,9 +36,40 @@ jobs:
           print('PACKAGE:', pkg)
           data = {"project_info": {"project_number": "1234567890", "project_id": "dummy-project", "storage_bucket": "dummy-project.appspot.com"}, "client": [{"client_info": {"mobilesdk_app_id": "1:1234567890:android:abcdef", "android_client_info": {"package_name": pkg}}, "oauth_client": [], "api_key": [{"current_key": "AIzaDummyKey1234567890"}], "services": {"appinvite_service": {"other_platform_oauth_client": []}}}], "configuration_version": "1"}
           pathlib.Path('app/google-services.json').write_text(json.dumps(data))
-          print('created ok')
+          print('google-services created')
+          # 2. حيد signingConfigs كامل
+          def remove_block(s, name):
+              idx = s.find(name)
+              while idx != -1:
+                  b = s.find('{', idx)
+                  if b == -1:
+                      break
+                  depth = 0
+                  end = b
+                  for i in range(b, len(s)):
+                      if s[i] == '{':
+                          depth += 1
+                      elif s[i] == '}':
+                          depth -= 1
+                          if depth == 0:
+                              end = i
+                              break
+                  s = s[:idx] + s[end+1:]
+                  idx = s.find(name)
+              return s
+          text = remove_block(text, 'signingConfigs')
+          lines = []
+          for l in text.splitlines():
+              if 'signingConfig' in l and 'signingConfigs' not in l:
+                  continue
+              if 'storeFile' in l or 'storePassword' in l or 'keyAlias' in l or 'keyPassword' in l:
+                  continue
+              lines.append(l)
+          gradle_path.write_text('\n'.join(lines))
+          print('signing removed')
+          print(gradle_path.read_text())
           PYEOF
-          python3 /tmp/gen.py
+          python3 /tmp/fix.py
       - name: Build Debug APK
         run: ./gradlew assembleDebug
       - name: Upload APK
