@@ -19,22 +19,19 @@ jobs:
         run: chmod +x gradlew
       - name: Create debug keystore
         run: keytool -genkey -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-      - name: Remove Firebase completely
+      - name: Create fake google-services.json
         run: |
-          rm -f app/google-services.json
           python3 -c "
-          import pathlib, re
-          p = pathlib.Path('app/build.gradle.kts')
-          t = p.read_text()
-          # حيد بلوك googleServices كامل
-          t = re.sub(r'googleServices\s*\{.*?\n\s*\}', '', t, flags=re.DOTALL)
-          lines = []
-          for l in t.splitlines():
-              if 'google-services' in l or 'com.google.gms' in l or 'firebase' in l.lower() or 'googleServices' in l:
-                  continue
-              lines.append(l)
-          p.write_text('\n'.join(lines) + '\n')
-          print(p.read_text())
+          import re, pathlib, json
+          text = pathlib.Path('app/build.gradle.kts').read_text() if pathlib.Path('app/build.gradle.kts').exists() else pathlib.Path('app/build.gradle').read_text()
+          m = re.search(r'applicationId\s*=\s*\"([^\"]+)\"', text)
+          if not m:
+              m = re.search(r'applicationId\s+[\"']([^\"']+)[\"']', text)
+          pkg = m.group(1) if m else 'com.example.app'
+          print('PACKAGE:', pkg)
+          data = {'project_info': {'project_number': '1234567890', 'project_id': 'dummy-project', 'storage_bucket': 'dummy-project.appspot.com'}, 'client': [{'client_info': {'mobilesdk_app_id': '1:1234567890:android:abcdef', 'android_client_info': {'package_name': pkg}}, 'oauth_client': [], 'api_key': [{'current_key': 'AIzaDummyKey1234567890'}], 'services': {'appinvite_service': {'other_platform_oauth_client': []}}}], 'configuration_version': '1'}
+          pathlib.Path('app/google-services.json').write_text(json.dumps(data))
+          print('created app/google-services.json')
           "
       - name: Build Debug APK
         run: ./gradlew assembleDebug
