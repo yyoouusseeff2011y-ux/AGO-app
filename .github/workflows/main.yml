@@ -19,20 +19,25 @@ jobs:
         run: chmod +x gradlew
       - name: Create debug keystore
         run: keytool -genkey -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-      - name: Fix google-services error
+      - name: Create correct google-services.json
         run: |
-          rm -f app/google-services.json
           python3 -c "
-          import pathlib, glob
-          for f in glob.glob('**/build.gradle*', recursive=True):
-              p = pathlib.Path(f)
-              t = p.read_text()
-              lines = [l for l in t.splitlines() if 'google-services' not in l and 'com.google.gms' not in l]
-              p.write_text('\n'.join(lines) + '\n')
-              print('fixed', f)
+          import re, json, pathlib
+          text = pathlib.Path('app/build.gradle.kts').read_text()
+          m = re.search(r'applicationId\s*=\s*\"([^\"]+)\"', text)
+          base = m.group(1) if m else 'com.ai.studio.ago'
+          s = re.search(r'applicationIdSuffix\s*=\s*\"([^\"]+)\"', text)
+          suffix = s.group(1) if s else ''
+          pkgs = list(dict.fromkeys([base, base + suffix, base + '.kmogrx', 'com.ai.studio.ago', 'com.ai.studio.ago.kmogrx']))
+          print('PACKAGES:', pkgs)
+          data = {'project_info': {'project_id': 'ago-app', 'project_number': '123456789'}, 'client': []}
+          for i, p in enumerate(pkgs):
+              data['client'].append({'client_info': {'mobilesdk_app_id': f'1:123456789:android:abc{i}', 'android_client_info': {'package_name': p}}, 'api_key': [{'current_key': 'dummy'}]})
+          pathlib.Path('app/google-services.json').write_text(json.dumps(data))
+          print(pathlib.Path('app/google-services.json').read_text())
           "
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
