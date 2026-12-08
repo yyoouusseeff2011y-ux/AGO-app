@@ -41,7 +41,7 @@ dependencies {
     implementation(libs.material)
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation(libs.androidx.constraintlayout)
-    
+    implementation("org.webrtc:google-webrtc:1.0.32006")
     // Test dependencies
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
