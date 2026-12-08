@@ -1,13 +1,11 @@
 workflows:
   android-workflow:
     name: Android Workflow
-    max_build_duration: 60
+    max_build_duration: 120
+    instance_type: mac_mini_m1
     environment:
-      vars:
-        PACKAGE_NAME: "com.example.addapp" # غيره للاسم ديالك
-      android.signing:
-        keystore: ENCODED_STRING # إلى محتاج sign
-      instance_type: mac_mini_m1
+      android: true
+      java: 17
     scripts:
       - name: Set up local properties
         script: |
