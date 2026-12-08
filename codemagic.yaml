@@ -1,14 +1,19 @@
 workflows:
   android-workflow:
     name: Android Workflow
-    max_build_duration: 120
-    instance_type: mac_mini_m1
+    max_build_duration: 60
     environment:
-      java: 17
+      vars:
+        PACKAGE_NAME: "com.example.addapp" # غيره للاسم ديالك
+      android.signing:
+        keystore: ENCODED_STRING # إلى محتاج sign
+      instance_type: mac_mini_m1
     scripts:
-      - name: Make gradlew executable
-        script: chmod +x ./gradlew
-      - name: Build debug APK
-        script: ./gradlew assembleDebug
+      - name: Set up local properties
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+      - name: Build Android APK
+        script: |
+          ./gradlew --no-daemon assembleDebug
     artifacts:
-      - app/build/outputs/apk/debug/*.apk
+      - app/build/outputs/**/*.apk
