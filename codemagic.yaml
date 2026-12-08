@@ -11,6 +11,6 @@ workflows:
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
       - name: Build Android APK
         script: |
-          ./gradlew --no-daemon assembleDebug
+          ./gradlew --no-daemon assembleDebug --no-configuration-cache
     artifacts:
       - app/build/outputs/**/*.apk
