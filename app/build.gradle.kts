@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example"
+    namespace = "com.agou.ago"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example"
+        applicationId = "com.agou.ago"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
