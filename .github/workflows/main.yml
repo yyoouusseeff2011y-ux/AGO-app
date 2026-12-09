@@ -8,67 +8,25 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
-          java-version: '17'
           distribution: 'temurin'
+          java-version: '17'
+
       - name: Grant execute permission
         run: chmod +x gradlew
-      - name: Fix google-services and keystore
-        run: |
-          cat > /tmp/fix.py << 'PYEOF'
-          import pathlib, json, re, subprocess, os, shutil
-          p1 = pathlib.Path('app/build.gradle.kts')
-          p2 = pathlib.Path('app/build.gradle')
-          gradle_path = p1 if p1.exists() else p2
-          text = gradle_path.read_text()
-          pkg = 'com.example.app'
-          m = re.search('applicationId', text)
-          if m:
-              line = text[m.start():m.start()+200]
-              q = re.findall(r'"([^"]+)"', line)
-              if q:
-                  pkg = q[0]
-          data = {"project_info": {"project_number": "1234567890", "project_id": "dummy-project", "storage_bucket": "dummy-project.appspot.com"}, "client": [{"client_info": {"mobilesdk_app_id": "1:1234567890:android:abcdef", "android_client_info": {"package_name": pkg}}, "oauth_client": [], "api_key": [{"current_key": "AIzaDummyKey1234567890"}], "services": {"appinvite_service": {"other_platform_oauth_client": []}}}], "configuration_version": "1"}
-          pathlib.Path('app/google-services.json').write_text(json.dumps(data))
-          def get_val(name, default):
-              mm = re.search(name + r'[^"\n]*"([^"]+)"', text)
-              if mm:
-                  return mm.group(1)
-              mm2 = re.search(name + r"\s*=\s*'([^']+)'", text)
-              if mm2:
-                  return mm2.group(1)
-              return default
-          store_pass = get_val('storePassword', 'android')
-          key_pass = get_val('keyPassword', 'android')
-          key_alias = get_val('keyAlias', 'androiddebugkey')
-          for ks in ['app/debug.keystore', 'app/app/debug.keystore', 'debug.keystore']:
-              pp = pathlib.Path(ks)
-              pp.parent.mkdir(parents=True, exist_ok=True)
-              if pp.exists():
-                  pp.unlink()
-              subprocess.run(['keytool', '-genkeypair', '-noprompt', '-keystore', str(pp), '-storepass', store_pass, '-alias', key_alias, '-keypass', key_pass, '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000', '-dname', 'CN=Android Debug,O=Android,C=US'], check=False)
-          home_ks = pathlib.Path.home() / '.android' / 'debug.keystore'
-          home_ks.parent.mkdir(parents=True, exist_ok=True)
-          if pathlib.Path('app/debug.keystore').exists():
-              shutil.copy('app/debug.keystore', str(home_ks))
-          sp = pathlib.Path('app/src/main/res/values/strings.xml')
-          if sp.exists():
-              t2 = sp.read_text()
-              if 'default_web_client_id' not in t2:
-                  t2 = t2.replace('</resources>', '    <string name="default_web_client_id">dummy-web-client-id</string>\n</resources>')
-                  sp.write_text(t2)
-                  print('patched strings.xml')
-          PYEOF
-          python3 /tmp/fix.py
-          ls -lh app/*.keystore app/*.json || true
+
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --stacktrace
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AGO-app
+          name: AGO-App-APK
           path: app/build/outputs/apk/debug/app-debug.apk
