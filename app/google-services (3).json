@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "104871738605",
+    "project_id": "agoapp-28a8a",
+    "storage_bucket": "agoapp-28a8a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:104871738605:android:975573b86b11be364ee0e4",
+        "android_client_info": {
+          "package_name": "com.agou.ago"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCorcFW8RwHWTQsUfN7ACtJtqtUYsbwDek"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:104871738605:android:53dce62698eae2784ee0e4",
+        "android_client_info": {
+          "package_name": "com.example"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCorcFW8RwHWTQsUfN7ACtJtqtUYsbwDek"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
