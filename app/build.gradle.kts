@@ -82,6 +82,7 @@ dependencies {
     implementation("androidx.media3:media3-common:1.2.1")
 
     implementation("io.getstream:stream-webrtc-android:1.3.9")
+    implementation("androidx.datastore:datastore-preferences:1.0.0")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
